@@ -1,0 +1,12 @@
+{
+  "driver": "csi.drill.local",
+  "nodes": [
+    { "name": "node-a", "attachLimit": 1 },
+    { "name": "node-b", "attachLimit": 1 }
+  ],
+  "volumes": [
+    { "name": "vol-hot-1", "node": "node-a" },
+    { "name": "vol-hot-2", "node": "node-b" },
+    { "name": "vol-standby" }
+  ]
+}

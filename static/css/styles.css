@@ -255,6 +255,22 @@ code {
 .alert h2 { margin: 0 0 6px; }
 .alert p { margin: 0; }
 .alert-error { background: var(--danger-soft); border-color: #fda29b; color: #7a271a; }
+.alert-success { background: var(--success-soft); border-color: #75d6a7; color: #0b5c36; }
+.alert-info { background: var(--primary-soft); border-color: #a9c0ff; color: #274690; }
+
+select, input[type="text"], input:not([type]) {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+  background: #fbfcff;
+  color: var(--text);
+}
+select:focus, input[type="text"]:focus, input:not([type]):focus {
+  outline: 3px solid rgba(36, 87, 214, 0.25);
+  border-color: var(--primary);
+}
 .blocker-list { margin: 12px 0 0; padding-left: 1.2rem; }
 .blocker-list li { margin: 7px 0; }
 

@@ -27,11 +27,9 @@
     exampleButton.addEventListener("click", () => loadExample("/examples/snapshot.json", exampleButton));
   }
 
-  const unrecoverableButton = document.getElementById("load-unrecoverable");
-  if (unrecoverableButton) {
-    unrecoverableButton.addEventListener("click", () =>
-      loadExample("/examples/unrecoverable.json", unrecoverableButton)
-    );
+  const tightButton = document.getElementById("load-tight");
+  if (tightButton) {
+    tightButton.addEventListener("click", () => loadExample("/examples/tight.json", tightButton));
   }
 
   if (fileInput && textarea) {
@@ -44,6 +42,20 @@
         if (fileDropTitle) fileDropTitle.textContent = `已选择：${file.name}`;
       } catch (error) {
         window.alert("无法读取该文件，请确认它是 UTF-8 编码的 JSON。");
+      }
+    });
+  }
+
+  // Console auto-refresh: reload the page every 10s while enabled.
+  const autoRefresh = document.getElementById("auto-refresh");
+  if (autoRefresh) {
+    let timer = null;
+    autoRefresh.addEventListener("change", () => {
+      if (autoRefresh.checked) {
+        timer = window.setInterval(() => window.location.reload(), 10000);
+      } else if (timer) {
+        window.clearInterval(timer);
+        timer = null;
       }
     });
   }

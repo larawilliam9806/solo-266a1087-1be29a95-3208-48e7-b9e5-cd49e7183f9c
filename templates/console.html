@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}演练控制台 · CSI 卷挂卸演练台{% endblock %}
+
+{% macro state_badge(state) %}
+  {% if state == "attached" %}<span class="tag tag-success">已挂载</span>
+  {% elif state == "attaching" %}<span class="tag tag-warn">挂载中 · 待回执</span>
+  {% elif state == "detaching" %}<span class="tag tag-warn">卸载中 · 待回执</span>
+  {% else %}<span class="tag">未挂载</span>{% endif %}
+{% endmacro %}
+
+{% macro req_status_badge(status) %}
+  {% if status == "pending" %}<span class="tag tag-warn">待回执</span>
+  {% elif status == "succeeded" %}<span class="tag tag-success">成功</span>
+  {% else %}<span class="tag tag-danger">失败</span>{% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Drill Console</p>
+    <h1>演练控制台 <code>{{ drill.driver }}</code></h1>
+    <p class="lead">开始于 {{ drill.startedAt }} · 下一申请编号 R-{{ "%04d"|format(drill.nextRequestSeq) }}</p>
+  </div>
+  <div class="button-row">
+    <label class="button button-ghost" style="cursor:pointer">
+      <input type="checkbox" id="auto-refresh" style="margin-right:6px">自动刷新
+    </label>
+    <a class="button" href="/console">刷新</a>
+    <form method="post" action="/reset" onsubmit="return confirm('确定结束演练并清空全部状态吗？');">
+      <button class="button" type="submit">结束演练</button>
+    </form>
+  </div>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><span class="stat-value">{{ drill.nodes|length }}</span><span class="stat-label">节点</span></div>
+  <div class="stat-card"><span class="stat-value">{{ drill.volumes|length }}</span><span class="stat-label">独占卷</span></div>
+  <div class="stat-card stat-success"><span class="stat-value">{{ drill.volumes|selectattr("state", "equalto", "attached")|list|length }}</span><span class="stat-label">已挂载卷</span></div>
+  <div class="stat-card stat-warn"><span class="stat-value">{{ drill.pendingCount }}</span><span class="stat-label">待回执申请</span></div>
+</div>
+
+<div class="grid two-columns">
+  <div>
+    <section class="card">
+      <div class="card-header"><h2>节点占用</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>节点</th><th class="num">挂卷上限</th><th class="num">已占用</th><th class="num">剩余名额</th><th>在节点上的卷</th></tr>
+          </thead>
+          <tbody>
+            {% for node in drill.nodes %}
+            <tr>
+              <td><strong>{{ node.name }}</strong></td>
+              <td class="num">{{ node.attachLimit }}</td>
+              <td class="num">{{ node.used }}</td>
+              <td class="num {% if node.free == 0 %}text-warn{% endif %}">{{ node.free }}</td>
+              <td>
+                {% if node.volumes %}
+                  {% for v in node.volumes %}<code>{{ v }}</code> {% endfor %}
+                {% else %}<span class="muted">—</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>卷状态</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>卷</th><th>状态</th><th>所在节点</th><th>待回执申请</th></tr>
+          </thead>
+          <tbody>
+            {% for volume in drill.volumes %}
+            <tr>
+              <td><strong>{{ volume.name }}</strong></td>
+              <td>{{ state_badge(volume.state) }}</td>
+              <td>{% if volume.node %}<code>{{ volume.node }}</code>{% else %}<span class="muted">—</span>{% endif %}</td>
+              <td>{% if volume.pendingRequest %}<code>{{ volume.pendingRequest }}</code>{% else %}<span class="muted">—</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>申请记录</h2>
+        {% if drill.pendingRequestIds %}
+        <span class="muted">待回执：{% for rid in drill.pendingRequestIds %}<code>{{ rid }}</code> {% endfor %}</span>
+        {% endif %}
+      </div>
+      {% if drill.requests %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>编号</th><th>操作</th><th>卷</th><th>节点</th><th>状态</th><th>申请时间</th><th>结算时间</th><th>回执</th></tr>
+          </thead>
+          <tbody>
+            {% for req in drill.requests %}
+            <tr>
+              <td><code>{{ req.id }}</code></td>
+              <td>{{ "挂载" if req.op == "attach" else "卸载" }}</td>
+              <td>{{ req.volume }}</td>
+              <td>{{ req.node }}</td>
+              <td>{{ req_status_badge(req.status) }}</td>
+              <td class="muted">{{ req.createdAt }}</td>
+              <td class="muted">{{ req.settledAt or "—" }}</td>
+              <td>
+                {% if req.status == "pending" %}
+                <span class="button-row">
+                  <form method="post" action="/receipts">
+                    <input type="hidden" name="request_id" value="{{ req.id }}">
+                    <input type="hidden" name="result" value="success">
+                    <button class="button button-ghost" type="submit">成功</button>
+                  </form>
+                  <form method="post" action="/receipts">
+                    <input type="hidden" name="request_id" value="{{ req.id }}">
+                    <input type="hidden" name="result" value="failure">
+                    <button class="button button-ghost" type="submit">失败</button>
+                  </form>
+                </span>
+                {% else %}<span class="muted">已结算</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="empty-state">还没有申请。用右侧表单发起第一笔挂载或卸载申请。</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div>
+    <section class="card">
+      <div class="card-header"><h2>2. 申请挂载</h2></div>
+      <form method="post" action="/requests" class="upload-form">
+        <input type="hidden" name="op" value="attach">
+        <label class="field-label" for="attach-volume">卷</label>
+        <select id="attach-volume" name="volume" required>
+          {% for volume in drill.volumes %}
+          <option value="{{ volume.name }}" {% if volume.state != "detached" %}disabled{% endif %}>
+            {{ volume.name }}{% if volume.state != "detached" %}（不可申请）{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+        <label class="field-label" for="attach-node">目标节点</label>
+        <select id="attach-node" name="node" required>
+          {% for node in drill.nodes %}
+          <option value="{{ node.name }}" {% if node.free == 0 %}disabled{% endif %}>
+            {{ node.name }}（剩余名额 {{ node.free }}/{{ node.attachLimit }}）
+          </option>
+          {% endfor %}
+        </select>
+        <div class="form-actions"><button class="button button-primary" type="submit">提交挂载申请</button></div>
+        <p class="muted">受理后立即占用卷和节点名额；被拒绝时会说明原因。</p>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>3. 申请卸载</h2></div>
+      <form method="post" action="/requests" class="upload-form">
+        <input type="hidden" name="op" value="detach">
+        <label class="field-label" for="detach-volume">卷</label>
+        <select id="detach-volume" name="volume" required>
+          {% for volume in drill.volumes %}
+          <option value="{{ volume.name }}" {% if volume.state != "attached" %}disabled{% endif %}>
+            {{ volume.name }}{% if volume.state == "attached" %}（在 {{ volume.node }}）{% else %}（不可申请）{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+        <div class="form-actions"><button class="button button-primary" type="submit">提交卸载申请</button></div>
+        <p class="muted">卸载成功才释放卷和节点名额；失败仍算已挂载。</p>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>4. 登记回执</h2></div>
+      <form method="post" action="/receipts" class="upload-form">
+        <label class="field-label" for="request_id">申请编号</label>
+        <input id="request_id" name="request_id" list="pending-ids" placeholder="例如 R-0001"
+               autocomplete="off" required>
+        <datalist id="pending-ids">
+          {% for rid in drill.pendingRequestIds %}<option value="{{ rid }}">{% endfor %}
+        </datalist>
+        <label class="field-label" for="result">回执结果</label>
+        <select id="result" name="result" required>
+          <option value="success">成功</option>
+          <option value="failure">失败</option>
+        </select>
+        <div class="form-actions"><button class="button button-primary" type="submit">登记回执</button></div>
+        <p class="muted">
+          {% if drill.pendingRequestIds %}
+          待回执：{% for rid in drill.pendingRequestIds %}<code>{{ rid }}</code> {% endfor %}
+          {% else %}
+          当前没有待回执的申请。
+          {% endif %}
+        </p>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}

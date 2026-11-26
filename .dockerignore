@@ -7,5 +7,6 @@ venv
 **/*.pyo
 .pytest_cache/
 tests/
+data/
 *.md
 .DS_Store

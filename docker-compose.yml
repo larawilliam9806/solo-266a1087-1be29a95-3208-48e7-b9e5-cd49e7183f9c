@@ -1,11 +1,16 @@
 services:
-  recovery-lab:
+  csi-drill:
     build:
       context: .
-    image: k8s-recovery-lab:latest
-    container_name: k8s-recovery-lab
+    image: csi-attach-drill:latest
+    container_name: csi-attach-drill
     ports:
       - "5000:5000"
+    environment:
+      DRILL_STATE_FILE: /app/data/drill-state.json
+    volumes:
+      # 持久化演练状态：容器重启后仍可按原编号结算待回执的申请
+      - drill-data:/app/data
     restart: unless-stopped
     healthcheck:
       test:
@@ -17,3 +22,6 @@ services:
       timeout: 3s
       retries: 5
       start_period: 5s
+
+volumes:
+  drill-data:

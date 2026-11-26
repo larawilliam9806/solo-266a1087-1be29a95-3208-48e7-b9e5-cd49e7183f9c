@@ -3,21 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Kubernetes 故障恢复演练台{% endblock %}</title>
+  <title>{% block title %}CSI 卷挂卸演练台{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="/">
-        <span class="brand-mark">K8s</span>
+        <span class="brand-mark">CSI</span>
         <span>
-          <strong>故障恢复演练台</strong>
-          <small>Failure Recovery Planner</small>
+          <strong>卷挂卸演练台</strong>
+          <small>Attach / Detach Drill</small>
         </span>
       </a>
       <nav class="topnav">
-        <a href="/">新建试算</a>
+        <a href="/">开始演练</a>
+        <a href="/console">演练控制台</a>
         <a href="/examples/snapshot.json" target="_blank" rel="noopener">JSON 示例</a>
         <a href="/healthz" target="_blank" rel="noopener">健康检查</a>
       </nav>
@@ -25,12 +26,19 @@
   </header>
 
   <main class="container page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}"><p>{{ message }}</p></div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
     {% block content %}{% endblock %}
   </main>
 
   <footer class="footer">
     <div class="container">
-      本地试算器会枚举落点组合，并以停用 Pod 数量最少为目标；不会连接真实集群或执行停用操作。
+      本演练台只模拟同一 CSI 驱动的独占卷挂卸流程，不连接真实存储或 Kubernetes 集群；状态保存在本地文件中，重启后待回执申请可按原编号继续结算。
     </div>
   </footer>
 
